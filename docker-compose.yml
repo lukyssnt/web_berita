@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # 1. Web Application (PHP + Apache)
+  app:
+    build: .
+    container_name: ipnu_ippnu_web
+    ports:
+      - "8080:80" # Akses web di http://casaos-ip:8080
+    volumes:
+      - ./uploads:/var/www/html/uploads # Persistensi file upload
+    environment:
+      - DB_HOST=db
+      - DB_USER=ipnu_user
+      - DB_PASS=ipnu_password
+      - DB_NAME=db_ipnu_ippnu
+    depends_on:
+      - db
+    restart: always
+
+  # 2. Database (MySQL)
+  db:
+    image: mysql:8.0
+    container_name: ipnu_ippnu_db
+    environment:
+      MYSQL_DATABASE: db_ipnu_ippnu
+      MYSQL_USER: ipnu_user
+      MYSQL_PASSWORD: ipnu_password
+      MYSQL_ROOT_PASSWORD: root_password
+    volumes:
+      - mysql_data:/var/lib/mysql # Persistensi database
+      - ./database.sql:/docker-entrypoint-initdb.d/init.sql # Auto-import database.sql saat pertama kali jalan
+    restart: always
+
+  # 3. Database Management (phpMyAdmin)
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: ipnu_ippnu_pma
+    links:
+      - db
+    environment:
+      PMA_HOST: db
+      PMA_USER: ipnu_user
+      PMA_PASSWORD: ipnu_password
+    ports:
+      - "8081:80" # Akses phpMyAdmin di http://casaos-ip:8081
+    restart: always
+
+volumes:
+  mysql_data:
